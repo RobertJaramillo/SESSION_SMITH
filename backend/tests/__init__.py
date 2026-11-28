@@ -16,3 +16,10 @@ os.environ.setdefault("LLM_PROVIDER", "demo")
 
 # Authentication tests opt into Firebase with mocks; never inherit live mode.
 os.environ["AUTH_PROVIDER"] = "local"
+
+# backend/auth.py gates /v1/* when Google OAuth credentials are configured, and
+# backend/db.py's load_dotenv() would pull them from the developer's .env.
+# Blank values set first make load_dotenv leave them alone, so the gate stays
+# off for unittest runs too (conftest.py does the same for pytest).
+os.environ.setdefault("GOOGLE_CLIENT_ID", "")
+os.environ.setdefault("GOOGLE_CLIENT_SECRET", "")

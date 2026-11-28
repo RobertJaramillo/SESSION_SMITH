@@ -4,6 +4,18 @@ This runbook describes the current React/Vite, FastAPI, PostgreSQL and Caddy imp
 
 Run commands from the repository root on the Droplet. Substitute your production domain and server paths. This guide does not assert that the existing Droplet has already been configured this way.
 
+## Quick path for session-smith.com
+
+The repo ships a production overlay: `compose.prod.yaml` (publishes 80/443, un-publishes Postgres, persists Caddy's certificates) and `frontend/Caddyfile.prod` (automatic HTTPS for `session-smith.com`, `www` redirects to the apex). Start from `.env.production.example`.
+
+1. DNS: create `A` records for `session-smith.com` and `www.session-smith.com` pointing at the Droplet's IP (and `AAAA` if it has IPv6). Certificates are issued only once DNS resolves to the Droplet.
+2. Firewall (UFW and the DigitalOcean cloud firewall): allow 22, 80, 443 only. Do not open 5432, 8000 or 8080.
+3. Install Docker Engine with the Compose plugin (v2.24+, required for the overlay's `!reset`/`!override`), clone the repo, copy `.env.production.example` to `.env`, fill it in, and place the Firebase Admin JSON at `FIREBASE_ADMIN_CREDENTIALS_PATH` with `chmod 600`.
+4. In Google Cloud and Firebase, register `https://session-smith.com/auth/google/callback` as an authorized redirect URI and add `session-smith.com` to Firebase authorized domains.
+5. Start: `docker compose -f compose.yaml -f compose.prod.yaml up -d --build`. Use the same `-f` flags for every later `docker compose` command (or set `COMPOSE_FILE=compose.yaml:compose.prod.yaml` in `.env`).
+
+The sections below give the details and the verification checklist.
+
 ## Prepare the deployment
 
 Commit and push the intended changes, then check out the reviewed commit on the server. Preserve the existing Compose project name, database configuration and PostgreSQL volume; changing project names can create a different, empty volume. Never use `docker compose down -v` during an upgrade.

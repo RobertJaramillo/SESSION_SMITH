@@ -1,0 +1,23 @@
+# Production overlay. Use together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+services:
+  db:
+    # Postgres must never be reachable from outside the compose network.
+    ports: !reset []
+
+  api:
+    restart: unless-stopped
+
+  caddy:
+    restart: unless-stopped
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./frontend/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

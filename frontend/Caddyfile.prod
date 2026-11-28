@@ -1,0 +1,30 @@
+# Production edge for session-smith.com. Caddy obtains and renews the Let's
+# Encrypt certificate automatically (needs DNS pointing here + ports 80/443).
+www.session-smith.com {
+	redir https://session-smith.com{uri} permanent
+}
+
+session-smith.com {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /v1/* {
+		reverse_proxy api:8000
+	}
+
+	handle /auth/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

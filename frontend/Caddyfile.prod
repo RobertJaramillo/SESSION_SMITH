@@ -1,18 +1,16 @@
-# Production edge for session-smith.com. Caddy obtains and renews the Let's
-# Encrypt certificate automatically (needs DNS pointing here + ports 80/443).
-www.session-smith.com {
-	redir https://session-smith.com{uri} permanent
+# Production inner edge. Sits BEHIND the host's Caddy, which terminates TLS for
+# session-smith.com and proxies to 127.0.0.1:8090 (see
+# deploy/host-caddy/session-smith.conf). Plain HTTP here; never publish it.
+{
+	servers {
+		# Trust X-Forwarded-* from the host Caddy (loopback/docker gateway) so the
+		# API sees the real client address and original https scheme.
+		trusted_proxies static private_ranges
+	}
 }
 
-session-smith.com {
+:80 {
 	encode gzip
-
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		-Server
-	}
 
 	handle /v1/* {
 		reverse_proxy api:8000

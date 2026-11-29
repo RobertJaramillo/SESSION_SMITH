@@ -1,5 +1,7 @@
 # Production overlay. Use together with compose.yaml:
 #   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# TLS is terminated by the host's Caddy (deploy/host-caddy/), which proxies to
+# 127.0.0.1:8090 below.
 services:
   db:
     # Postgres must never be reachable from outside the compose network.
@@ -11,13 +13,6 @@ services:
   caddy:
     restart: unless-stopped
     ports: !override
-      - "80:80"
-      - "443:443"
+      - "127.0.0.1:8090:80"
     volumes:
       - ./frontend/Caddyfile.prod:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-
-volumes:
-  caddy_data:
-  caddy_config:

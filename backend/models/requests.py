@@ -97,7 +97,12 @@ class WorldBuildCreate(BaseModel):
     generateCategories: list[WorldCategory] = Field(default_factory=list, max_length=18)
 
 
+class CanonVisibilityPatch(BaseModel):
+    visibility: Literal["private", "shared"]
+
+
 class ProposalReview(BaseModel):
+    visibility: Literal["private", "shared"] = "private"
     action: Literal["approve", "edit_approve", "reject"]
     editedPayload: dict[str, str] | None = None
     reason: str | None = Field(default=None, max_length=2_000)

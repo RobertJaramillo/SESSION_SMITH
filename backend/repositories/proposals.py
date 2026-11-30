@@ -84,7 +84,7 @@ class PostgresProposalRepository:
                 ),
             )
 
-    def list_canon(self, campaign_id: str) -> list[dict[str, str]]:
+    def list_canon(self, campaign_id: str, *, shared_only: bool = False) -> list[dict[str, str]]:
         # ASC (oldest first): a canon document reads as a coherent history when
         # entries appear in the order things actually happened. Matches the
         # in-memory backend, which is already chronological (state["canon"] is
@@ -92,20 +92,30 @@ class PostgresProposalRepository:
         with connect() as connection:
             rows = connection.execute(
                 """
-                SELECT id, category, summary, prompt_version
-                FROM canon_events WHERE campaign_id = %s AND status = 'active' ORDER BY created_at ASC
+                SELECT id, category, summary, prompt_version, visibility
+                FROM canon_events WHERE campaign_id = %s AND status = 'active'
+                  AND (%s = false OR visibility = 'shared') ORDER BY created_at ASC
                 """,
-                (campaign_id,),
+                (campaign_id, shared_only),
             ).fetchall()
         return [
             {
                 "id": row["id"],
+                "visibility": row["visibility"],
                 "category": row["category"] or "General Overview",
                 "summary": row["summary"],
                 "origin": classify_canon_origin(row["prompt_version"]),
             }
             for row in rows
         ]
+
+    def set_canon_visibility(self, campaign_id: str, canon_id: str, visibility: str) -> dict[str, str] | None:
+        with connect() as connection:
+            row = connection.execute(
+                "UPDATE canon_events SET visibility = %s WHERE campaign_id = %s AND id = %s AND status = 'active' RETURNING id, visibility",
+                (visibility, campaign_id, canon_id),
+            ).fetchone()
+        return dict(row) if row else None
 
     def reject_all_pending(self, campaign_id: str) -> int:
         """Reject every pending proposal for a campaign (used by Regenerate so a
@@ -118,7 +128,7 @@ class PostgresProposalRepository:
             )
             return result.rowcount
 
-    def review(self, proposal_id: str, *, action: str, edited_summary: str | None, reason: str | None) -> dict[str, Any] | None:
+    def review(self, proposal_id: str, *, action: str, edited_summary: str | None, reason: str | None, visibility: str = "private") -> dict[str, Any] | None:
         with connect() as connection:
             proposal = connection.execute(
                 """
@@ -152,14 +162,14 @@ class PostgresProposalRepository:
                 """
                 INSERT INTO canon_events (
                     id, campaign_id, category, summary, source_proposal_id,
-                    model_provider, model_name, prompt_version, created_by_job_id, schema_version
+                    model_provider, model_name, prompt_version, created_by_job_id, schema_version, visibility
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     canon_id, proposal["campaign_id"], proposal["category"], summary, proposal_id,
                     proposal["model_provider"], proposal["model_name"], proposal["prompt_version"],
-                    proposal["created_by_job_id"], proposal["schema_version"],
+                    proposal["created_by_job_id"], proposal["schema_version"], visibility,
                 ),
             )
         return {"proposalId": proposal_id, "status": next_status, "createdCanonId": canon_id}

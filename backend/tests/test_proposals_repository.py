@@ -48,6 +48,13 @@ class ProposalReviewCategoryTests(unittest.TestCase):
         canon = self.proposals.list_canon(self.campaign_id)
         matching = next(item for item in canon if item["id"] == canon_id)
         self.assertEqual(matching["category"], "Magic Systems")
+        self.assertEqual(matching["visibility"], "private")
+        self.assertEqual(self.proposals.list_canon(self.campaign_id, shared_only=True), [])
+        self.assertIsNone(self.proposals.set_canon_visibility("another-campaign", canon_id, "shared"))
+        self.proposals.set_canon_visibility(self.campaign_id, canon_id, "shared")
+        self.assertEqual([row["id"] for row in self.proposals.list_canon(self.campaign_id, shared_only=True)], [canon_id])
+        self.proposals.set_canon_visibility(self.campaign_id, canon_id, "private")
+        self.assertEqual(self.proposals.list_canon(self.campaign_id, shared_only=True), [])
 
     def test_approving_a_proposal_carries_prompt_version_into_canon_origin(self) -> None:
         """Regression test for the eval-scoping bug: canon_events has always had
@@ -73,11 +80,13 @@ class ProposalReviewCategoryTests(unittest.TestCase):
             )
 
         note_result = self.proposals.review(note_proposal_id, action="approve", edited_summary=None, reason=None)
-        world_result = self.proposals.review(world_proposal_id, action="approve", edited_summary=None, reason=None)
+        world_result = self.proposals.review(world_proposal_id, action="approve", edited_summary=None, reason=None, visibility="shared")
 
         canon = self.proposals.list_canon(self.campaign_id)
         note_canon = next(item for item in canon if item["id"] == note_result["createdCanonId"])
         world_canon = next(item for item in canon if item["id"] == world_result["createdCanonId"])
+        self.assertEqual(world_canon["visibility"], "shared")
+        self.assertEqual([row["id"] for row in self.proposals.list_canon(self.campaign_id, shared_only=True)], [world_canon["id"]])
         self.assertEqual(note_canon["origin"], "session_notes")
         self.assertEqual(world_canon["origin"], "world_builder")
 

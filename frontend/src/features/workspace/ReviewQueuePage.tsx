@@ -1,8 +1,9 @@
+import { VisibilityToggle } from "../../components/VisibilityToggle";
 import { useState } from "react";
 import { PageHeader } from "../../components/Layout";
-import type { ApiProposal, ReviewAction } from "../../api/types";
+import type { ApiProposal, ReviewAction, CanonVisibility } from "../../api/types";
 
-type OnReview = (id: string, action: ReviewAction, detail?: string) => void;
+type OnReview = (id: string, action: ReviewAction, detail?: string, visibility?: CanonVisibility) => void;
 
 export function ReviewQueuePage({
   proposals,
@@ -22,7 +23,7 @@ export function ReviewQueuePage({
       <PageHeader
         kicker="GM Review Queue"
         title="Approve, edit, or reject proposed memory"
-        body="Nothing the AI proposes becomes canon until you approve it. Review each suggestion, then approve, edit, or reject it."
+        body="Nothing the AI proposes becomes canon until you approve it. Approved canon stays private unless you choose to share it with players."
       />
       {feedback && (
         <p className="empty-state" role="status">
@@ -72,6 +73,7 @@ export function ProposalCard({
   const [mode, setMode] = useState<"view" | "edit" | "reject">("view");
   const [draft, setDraft] = useState(proposal.summary);
   const [reason, setReason] = useState("");
+  const [visibility, setVisibility] = useState<CanonVisibility>("private");
   return (
     <article className="card proposal-card">
       <span className="eyebrow">
@@ -109,11 +111,18 @@ export function ProposalCard({
       ) : (
         <p>{proposal.summary}</p>
       )}
+      {mode !== "reject" && (
+        <VisibilityToggle
+          label={`Visibility for ${proposal.title}`}
+          value={visibility}
+          onChange={setVisibility}
+        />
+      )}
       {mode === "edit" ? (
         <div className="button-row">
           <button
             disabled={!draft.trim()}
-            onClick={() => onReview(proposal.id, "edit_approve", draft.trim())}
+            onClick={() => onReview(proposal.id, "edit_approve", draft.trim(), visibility)}
             type="button"
           >
             Save &amp; approve
@@ -153,7 +162,7 @@ export function ProposalCard({
       ) : (
         <div className="button-row">
           <button
-            onClick={() => onReview(proposal.id, "approve")}
+            onClick={() => onReview(proposal.id, "approve", undefined, visibility)}
             type="button"
           >
             Approve

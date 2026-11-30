@@ -37,7 +37,10 @@ export type ApiEntry = {
   tags: string[];
 };
 
+export type CanonVisibility = "private" | "shared";
+
 export type ApiCanonEvent = {
+  visibility?: CanonVisibility;
   id: string;
   category: string;
   summary: string;

@@ -41,6 +41,7 @@ import {
 } from "../api/client";
 import type {
   ApiCanonEvent,
+  CanonVisibility,
   ApiEntry,
   ApiProposal,
   ApiWorkspaceSummary,
@@ -266,11 +267,12 @@ function CampaignWorkspaceView({
     id: string,
     action: ReviewAction,
     detail?: string,
+    visibility: CanonVisibility = "private",
   ) => {
     const target = proposals.find((proposal) => proposal.id === id);
     const title = target?.title ?? "proposal";
     try {
-      await apiReviewProposal(id, action, detail);
+      await apiReviewProposal(id, action, detail, visibility);
       await refresh();
       if (action === "reject") {
         setReviewFeedback(`Rejected: ${title}${detail ? ` — ${detail}` : ""}.`);
@@ -457,7 +459,7 @@ function CampaignWorkspaceView({
         />
       )}
       {activePage === "canon-browser" && (
-        <CampaignCanonBrowserPage campaignId={campaign.campaignId} />
+        <CampaignCanonBrowserPage campaignId={campaign.campaignId} canManageVisibility />
       )}
       {activePage === "settings" && (
         <CampaignSettingsPage campaign={campaign} onOwnershipTransferred={onBackToCampaigns} />

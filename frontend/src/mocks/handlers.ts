@@ -7,6 +7,7 @@ import {
 } from "../domain/worldbuilding";
 import type {
   ApiCanonEvent,
+  CanonVisibility,
   ApiEntry,
   ApiJob,
   ApiProposal,
@@ -257,7 +258,17 @@ export const handlers = [
 
   http.get("*/v1/campaigns/:campaignId/canon-events", ({ params }) => {
     const state = ensureState(params.campaignId as string);
-    return HttpResponse.json({ data: state.canon });
+    const owner = findCampaign(params.campaignId as string)?.role === "owner";
+    return HttpResponse.json({ data: owner ? state.canon : state.canon.filter(item => item.visibility === "shared") });
+  }),
+
+  http.patch("*/v1/campaigns/:campaignId/canon-events/:canonId", async ({ params, request }) => {
+    if (findCampaign(String(params.campaignId))?.role !== "owner") return HttpResponse.json({ error: { message: "Owner only." } }, { status: 403 });
+    const item = ensureState(String(params.campaignId)).canon.find(item => item.id === params.canonId);
+    if (!item) return HttpResponse.json({ error: { message: "Canon not found." } }, { status: 404 });
+    const body = await request.json() as { visibility: CanonVisibility };
+    item.visibility = body.visibility;
+    return HttpResponse.json({ data: { id: item.id, visibility: item.visibility } });
   }),
 
   // World export. The real backend renders PDF; the mock returns the assembled
@@ -536,6 +547,7 @@ export const handlers = [
       const proposalId = params.proposalId as string;
       const body = (await request.json()) as {
         action: string;
+        visibility?: CanonVisibility;
         editedPayload?: { summary?: string };
         reason?: string;
       };
@@ -558,6 +570,7 @@ export const handlers = [
             id: createdCanonId,
             category: proposal.category,
             summary: proposal.summary,
+            visibility: body.visibility ?? "private",
           });
         } else {
           proposal.status = "rejected";

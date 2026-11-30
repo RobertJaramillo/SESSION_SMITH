@@ -1593,3 +1593,23 @@ label {
 .canon-results { display: grid; gap: 1.25rem; }
 .canon-category h3 { text-transform: capitalize; }
 .canon-category h3 span { font-weight: normal; }
+
+.visibility-control { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin: 0.85rem 0; }
+button.visibility-toggle {
+  display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.4rem;
+  border-radius: 10px; background: transparent; color: #c5cfdd; box-shadow: none;
+  text-align: left; touch-action: pan-y; user-select: none;
+}
+button.visibility-toggle:hover { transform: none; background: #ffffff08; box-shadow: none; }
+button.visibility-toggle:focus-visible { outline: 2px solid #f6b44b; outline-offset: 3px; }
+.visibility-track { display: block; position: relative; flex: 0 0 48px; width: 48px; height: 28px; border: 1px solid #637086; border-radius: 999px; background: #384354; transition: background 160ms ease, border-color 160ms ease; }
+.visibility-thumb { display: block; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #e0e6ef; transition: transform 160ms ease; }
+.visibility-toggle[aria-checked="true"] { color: #9de6b9; }
+.visibility-toggle[aria-checked="true"] .visibility-track { background: #247347; border-color: #63bc86; }
+.visibility-toggle[aria-checked="true"] .visibility-thumb { transform: translateX(20px); background: #effff4; }
+.visibility-copy { display: grid; gap: 0.15rem; }
+.visibility-copy strong { font-size: 0.85rem; font-weight: 650; }
+.visibility-copy > span, .visibility-saving { font-size: 0.75rem; color: #aab4c6; font-weight: 400; }
+@media (prefers-reduced-motion: reduce) {
+  .visibility-track, .visibility-thumb { transition: none; }
+}

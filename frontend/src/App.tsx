@@ -15,6 +15,7 @@ export default function App() {
   }, []);
   const [signOutError, setSignOutError] = useState("");
   const [providerSetupOpen, setProviderSetupOpen] = useState(false);
+  const [providerFromSettings, setProviderFromSettings] = useState(false);
   const [provider, setProvider] = useState<AIProvider>("demo");
 
   const configureProvider = (nextProvider: AIProvider, apiKey = "") => {
@@ -52,6 +53,7 @@ export default function App() {
               <LoginPage
                 onSignIn={(user) => {
                   setAccount(user);
+                  setProviderFromSettings(false);
                   setProviderSetupOpen(true);
                 }}
               />
@@ -67,7 +69,7 @@ export default function App() {
                 onAccountUpdated={setAccount}
                 onLogout={signOut}
                 provider={provider}
-                onManageProvider={() => setProviderSetupOpen(true)}
+                onManageProvider={() => { setProviderFromSettings(true); setProviderSetupOpen(true); }}
               />
             ) : (
               <Navigate replace to="/login" />
@@ -93,6 +95,7 @@ export default function App() {
       </Routes>
       {providerSetupOpen && (
         <ProviderOnboardingDialog
+          onBackToSettings={providerFromSettings ? () => setProviderSetupOpen(false) : undefined}
           onClose={() => setProviderSetupOpen(false)}
           onConfigure={configureProvider}
         />

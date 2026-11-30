@@ -26,11 +26,11 @@ export function AppShell({
           <h1>{campaignName}</h1>
           <p>AI can propose. The Game Master decides what becomes canon.</p>
           <button
-            className="secondary wide-button"
+            className="back-button"
             onClick={onBackToCampaigns}
             type="button"
           >
-            ← All campaigns
+            <span aria-hidden="true">←</span>Back to campaigns
           </button>
         </div>
         <nav className="nav-list" aria-label="Campaign workspace pages">

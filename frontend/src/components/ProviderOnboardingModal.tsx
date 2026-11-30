@@ -5,8 +5,10 @@ import type { AIProvider } from "../types/providers";
 export function ProviderOnboardingModal({
   onClose,
   onConfigure,
+  onBackToSettings,
 }: {
   onClose: () => void;
+  onBackToSettings?: () => void;
   onConfigure: (provider: AIProvider, apiKey?: string) => void;
 }) {
   const [choice, setChoice] = useState<
@@ -17,6 +19,16 @@ export function ProviderOnboardingModal({
 
   return (
     <Dialog labelledBy="provider-onboarding-title" onClose={onClose} className="settings-modal provider-onboarding-modal">
+        {(choice !== "start" || onBackToSettings) && (
+          <button
+            className="back-button"
+            type="button"
+            onClick={choice === "start" ? onBackToSettings : () => setChoice("start")}
+          >
+            <span aria-hidden="true">←</span>
+            {choice === "start" ? "Back to settings" : "Back to AI options"}
+          </button>
+        )}
         <div className="settings-modal-header">
           <div>
             <span className="eyebrow">AI setup</span>
@@ -92,13 +104,6 @@ export function ProviderOnboardingModal({
         )}
         {choice === "openai" && (
           <div className="setting-update-body provider-detail">
-            <button
-              className="link-button back-button"
-              onClick={() => setChoice("start")}
-              type="button"
-            >
-              ← All options
-            </button>
             <h3>Connect OpenAI for this session</h3>
             <ol>
               <li>
@@ -195,13 +200,6 @@ export function ProviderOnboardingModal({
         )}
         {choice === "gemini" && (
           <div className="setting-update-body provider-detail">
-            <button
-              className="link-button back-button"
-              onClick={() => setChoice("start")}
-              type="button"
-            >
-              ← All options
-            </button>
             <h3>Try Gemini without committing to a paid plan</h3>
             <ol>
               <li>
@@ -238,13 +236,6 @@ export function ProviderOnboardingModal({
         )}
         {choice === "hosted" && (
           <div className="setting-update-body provider-detail">
-            <button
-              className="link-button back-button"
-              onClick={() => setChoice("start")}
-              type="button"
-            >
-              ← All options
-            </button>
             <h3>Hosted AI is not available yet</h3>
             <p>
               A $5/month plan can work as a convenience subscription, but it

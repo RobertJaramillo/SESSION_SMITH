@@ -121,7 +121,7 @@ export function WorkspaceRoute() {
   }
 
   if (campaign.role !== "owner" && campaign.role !== "gm") {
-    return <main className="page-panel"><button onClick={() => navigate("/campaigns")}>Back to campaigns</button>
+    return <main className="page-panel"><button className="back-button" type="button" onClick={() => navigate("/campaigns")}><span aria-hidden="true">←</span>Back to campaigns</button>
       <h1>{campaign.name}</h1><p>Owned by {campaign.owner?.name} · Your role: {campaign.role}</p>
       <p>View the approved campaign canon shared by your GM.</p>
       <CampaignCanonBrowserPage campaignId={campaign.campaignId} />

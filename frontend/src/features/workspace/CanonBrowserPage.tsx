@@ -7,6 +7,7 @@ export function CanonBrowserPage({ campaignId }: { campaignId: string }) {
   const [canon, setCanon] = useState<ApiCanonEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
   useEffect(() => {
     let active = true;
     listCanonEvents(campaignId)
@@ -23,12 +24,17 @@ export function CanonBrowserPage({ campaignId }: { campaignId: string }) {
       active = false;
     };
   }, [campaignId]);
-  const needle = query.trim().toLowerCase();
+  const needle = submittedQuery.trim().toLowerCase();
   const filtered = needle
     ? canon.filter((item) =>
         `${item.category} ${item.summary}`.toLowerCase().includes(needle),
       )
     : canon;
+  const groups = new Map<string, ApiCanonEvent[]>();
+  for (const item of filtered) {
+    const category = item.category || "Other";
+    groups.set(category, [...(groups.get(category) ?? []), item]);
+  }
   return (
     <section>
       <PageHeader
@@ -37,6 +43,7 @@ export function CanonBrowserPage({ campaignId }: { campaignId: string }) {
         body="Browse the approved memory the AI is allowed to draw on when generating prep and answers."
       />
       <article className="card full-card">
+        <form className="canon-search" role="search" onSubmit={(event) => { event.preventDefault(); setSubmittedQuery(query.trim()); }}>
         <label>
           Search canon
           <input
@@ -45,6 +52,8 @@ export function CanonBrowserPage({ campaignId }: { campaignId: string }) {
             value={query}
           />
         </label>
+        <button type="submit">Search</button>
+        </form>
         {loading ? (
           <p className="empty-state" role="status">
             Loading canon…
@@ -56,19 +65,25 @@ export function CanonBrowserPage({ campaignId }: { campaignId: string }) {
           </p>
         ) : filtered.length === 0 ? (
           <p className="empty-state" role="status">
-            No canon matches “{query}”.
+            No canon matches “{submittedQuery}”.
           </p>
         ) : (
           <>
             <p className="empty-state" role="status">
               Showing {filtered.length} of {canon.length} approved memories.
             </p>
-            <div className="canon-list">
-              {filtered.map((item) => (
-                <article className="canon-item" key={item.id}>
-                  <span className="eyebrow">{item.category}</span>
-                  <p>{item.summary}</p>
-                </article>
+            <div className="canon-results">
+              {Array.from(groups).map(([category, items]) => (
+                <section className="canon-category" key={category} aria-label={category}>
+                  <h3>{category.replace(/[_-]/g, " ")} <span>({items.length})</span></h3>
+                  <div className="canon-list">
+                    {items.map((item) => (
+                      <article className="canon-item" key={item.id}>
+                        <p>{item.summary}</p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
               ))}
             </div>
           </>

@@ -75,16 +75,23 @@ A `ConnectionRefusedError` or timeout usually means a blocked port. An
 
 ### Local testing with a fake inbox
 
-[Mailpit](https://github.com/axllent/mailpit) catches mail locally:
+`compose.mailpit.yaml` adds [Mailpit](https://github.com/axllent/mailpit), a
+fake inbox that catches every email locally. Nothing is sent to the internet.
+Start the full stack with it:
 
 ```bash
-docker run -d --rm --name mailpit -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 axllent/mailpit
+docker compose -f compose.yaml -f compose.mailpit.yaml up -d --build
 ```
 
-Then run the API outside Docker (see the README) with
-`FEATURE_REQUEST_INBOX=team@example.com`, `SMTP_HOST=127.0.0.1`,
-`SMTP_PORT=1025`, `SMTP_SECURITY=none` and `SMTP_FROM=noreply@example.com`.
-Messages appear at <http://localhost:8025>.
+Open the app at <http://localhost:8080>, send a request, and read the email at
+<http://localhost:8025>. Stop with the same `-f` flags:
+
+```bash
+docker compose -f compose.yaml -f compose.mailpit.yaml down
+```
+
+The add-on overrides any `SMTP_*` values in `.env`, so real credentials are
+never used while testing. Never use it in production.
 
 ## Future work
 

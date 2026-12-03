@@ -1,0 +1,27 @@
+# LOCAL TESTING ONLY: a fake inbox for the "Request a feature" emails.
+# Nothing is sent to the internet; every email lands in Mailpit instead.
+#
+#   docker compose -f compose.yaml -f compose.mailpit.yaml up -d --build
+#
+# App: http://localhost:8080   Fake inbox: http://localhost:8025
+# Stop with the same -f flags and `down`. Never use this file in production.
+services:
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  api:
+    environment:
+      FEATURE_REQUEST_INBOX: team-inbox@session-smith.test
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURITY: none
+      # Blank on purpose: credentials are refused without TLS, and this keeps
+      # any real SMTP settings in .env from being used by the fake inbox.
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: Session Smith <noreply@session-smith.test>
+    depends_on:
+      mailpit:
+        condition: service_started

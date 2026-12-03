@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { AppShell } from "../components/Layout";
+import { FeatureRequestButton } from "../components/FeatureRequestButton";
 import { CampaignDashboardPage as CampaignDashboard } from "../pages/CampaignDashboardPage";
 import { CampaignOverviewPage as CampaignOverview } from "../features/workspace/CampaignOverviewPage";
 import { NotesPage as SessionNotesPage } from "../features/workspace/NotesPage";
@@ -123,6 +124,7 @@ export function WorkspaceRoute() {
 
   if (campaign.role !== "owner" && campaign.role !== "gm") {
     return <main className="page-panel"><button className="back-button" type="button" onClick={() => navigate("/campaigns")}><span aria-hidden="true">←</span>Back to campaigns</button>
+      <div className="player-view-actions"><FeatureRequestButton /></div>
       <h1>{campaign.name}</h1><p>Owned by {campaign.owner?.name} · Your role: {campaign.role}</p>
       <p>View the approved campaign canon shared by your GM.</p>
       <CampaignCanonBrowserPage campaignId={campaign.campaignId} />

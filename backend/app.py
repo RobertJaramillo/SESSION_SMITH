@@ -26,6 +26,7 @@ import backend.worker as worker
 from backend.auth import SESSION_SECRET
 from backend.auth import router as auth_router
 from backend.accounts import accounts, router as accounts_router
+from backend.feature_requests import router as feature_requests_router
 from backend.access import AccountAccessMiddleware
 from backend.db import postgres_enabled
 from backend.llm_provider import get_provider
@@ -159,6 +160,7 @@ configure_request_logging()
 _llm_provider = _configure_llm_provider()
 app = FastAPI(title="AI Campaign Orchestration API", version="0.1.0-dev")
 app.include_router(accounts_router)
+app.include_router(feature_requests_router)
 app.add_middleware(AccountAccessMiddleware)
 # Signed cookies hold OAuth state only; account_sessions authenticates all users.
 app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET, same_site="lax",

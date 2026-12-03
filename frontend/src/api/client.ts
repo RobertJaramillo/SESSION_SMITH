@@ -266,4 +266,8 @@ export const getSessionPrep = (campaignId: string) => request<SavedPrep | null>(
 export const approveSessionPrep = (campaignId: string, prepId: string, outline: string) => request<SavedPrep>(`/v1/campaigns/${campaignId}/session-prep/approve`, { method: "POST", body: JSON.stringify({ prepId, outline }) });
 export const exportCampaign = (campaignId: string) => request<unknown>(`/v1/campaigns/${campaignId}/export`);
 
+// "Request a feature" box: stored server-side and emailed to the team inbox.
+export const submitFeatureRequest = (input: { message: string; page: string }) =>
+  request<{ id: string; status: "received" }>("/v1/feature-requests", { method: "POST", body: JSON.stringify(input) });
+
 export const getAuthConnections = () => request<{ googleConnected: boolean }>("/auth/connections");

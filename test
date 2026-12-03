@@ -58,6 +58,7 @@ run_backend() {
     backend.tests.test_accounts \
     backend.tests.test_auth \
     backend.tests.test_firebase_auth \
+    backend.tests.test_feature_requests \
     backend.tests.test_quality_regressions \
     backend.tests.test_schemas \
     backend.tests.test_exporting \

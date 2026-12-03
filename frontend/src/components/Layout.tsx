@@ -2,6 +2,7 @@ import type {
   CampaignWorkspacePage,
 } from "../domain/worldbuilding";
 import { campaignWorkspaceNavItems } from "../domain/worldbuilding";
+import { FeatureRequestButton } from "./FeatureRequestButton";
 
 type ShellProps = {
   activePage: CampaignWorkspacePage;
@@ -47,6 +48,9 @@ export function AppShell({
             </button>
           ))}
         </nav>
+        <div className="sidebar-footer">
+          <FeatureRequestButton />
+        </div>
       </aside>
       <main className="page-panel">{children}</main>
     </div>

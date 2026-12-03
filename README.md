@@ -17,6 +17,7 @@ canon.** Raw notes, pending proposals, and approved canon are kept separate.
 - Approve, edit, or reject proposals before they affect campaign memory.
 - Generate and approve session-prep drafts using approved canon.
 - Export a sealed world's canon as Markdown or PDF.
+- Send the team a feature idea from the in-app **Request a feature** box.
 
 ## Stack
 
@@ -144,6 +145,13 @@ For the in-app private-beta experience, see [BYOK onboarding](docs/BYOK_ONBOARDI
 It explains the session-only OpenAI key flow, Gemini's current status, and why a
 future hosted-AI subscription needs hard usage limits.
 
+## Feature requests
+
+The **Request a feature** button saves each idea and emails it to a dedicated
+team inbox. Set `FEATURE_REQUEST_INBOX` and the `SMTP_*` variables to turn email
+on; without them, requests are only saved. DigitalOcean blocks the usual SMTP
+ports, so read [Feature requests](docs/FEATURE_REQUESTS.md) before deploying.
+
 ## Managed authentication
 
 Firebase Authentication adds email verification and password recovery while keeping
@@ -200,6 +208,7 @@ unowned demo campaigns remain inaccessible; accounts create their own campaigns.
 | `docs/AI_ARCHITECTURE.md` | AI design: retrieval, prompting, validation, and GM review |
 | `docs/DATA_MODEL.md` | Campaign-memory data model |
 | `docs/KNOWN_LIMITATIONS.md` | Current gaps and scaling limits |
+| `docs/FEATURE_REQUESTS.md` | Request-a-feature flow, inbox/SMTP setup, and delivery checks |
 | [Droplet deployment](docs/DROPLET_DEPLOYMENT.md) | Production configuration, backups, Firebase cutover, and deployment verification |
 | `scripts/` | PostgreSQL backup, restore, and Markdown-to-PDF utilities |
 | `session-notes/` | Example campaign session notes |

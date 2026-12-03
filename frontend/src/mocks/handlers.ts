@@ -182,6 +182,7 @@ export const handlers = [
   http.patch("*/v1/auth/me", async ({ request }) => HttpResponse.json({data:{...demoAccount, ...await request.json() as object}})),
   http.post("*/v1/auth/logout", () => { mockSignedIn = false; return HttpResponse.json({data:null}); }),
   http.get("*/v1/friends", () => HttpResponse.json({data:[]})),
+  http.post("*/v1/feature-requests", () => HttpResponse.json({ data: { id: `feature_${Date.now()}`, status: "received" } }, { status: 201 })),
   http.get("*/v1/invitations", () => HttpResponse.json({data:[]})),
   http.get("*/v1/campaigns/:campaignId/members", () => HttpResponse.json({data:{members:[{...demoAccount,role:"owner"}],invitations:[]}})),
   http.get("*/v1/campaigns", () =>

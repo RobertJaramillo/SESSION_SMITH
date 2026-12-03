@@ -1,0 +1,97 @@
+# Feature requests
+
+Signed-in users can send the team an idea from the **Request a feature** button.
+The button appears in three places: the campaign dashboard header, the bottom of
+the campaign workspace sidebar, and the player view of a shared campaign.
+
+## What happens to a request
+
+1. The browser sends `POST /v1/feature-requests` with `{ "message", "page" }`. `page`
+   is the app path the person was on, such as `/campaigns/abc/session-prep`.
+2. The API checks the request:
+   - The person must be signed in.
+   - The message must be 1–4,000 characters.
+   - Each account can send 5 requests per 15 minutes; the sixth gets `429`.
+3. The request is saved to the `feature_requests` table (migration
+   `012_feature_requests.sql`). The saved row is the permanent record, so nothing
+   is lost if email is down.
+4. After the API responds, it emails the request to `FEATURE_REQUEST_INBOX`. The
+   email includes the person's name, email, user ID, page and request ID.
+   `Reply-To` is set to the person's email, so replying from the inbox answers
+   them directly.
+5. The row's `email_status` becomes `sent`, `failed` (with `email_error`) or
+   `not_configured`. Failures are also logged as warnings.
+
+If someone deletes their account, their saved requests are deleted with it.
+
+Without `DATABASE_URL`, requests are kept in memory for local UI work.
+
+## Configuration
+
+Set these in the server's `.env`. `compose.yaml` passes them to the `api`
+container. If `FEATURE_REQUEST_INBOX` or `SMTP_HOST` is missing, requests are
+still saved, just not emailed.
+
+| Variable | Example | Notes |
+| --- | --- | --- |
+| `FEATURE_REQUEST_INBOX` | `ideas@session-smith.com` | The team's dedicated inbox. Any mailbox works, including Gmail. |
+| `SMTP_HOST` | `smtp.sendgrid.net` | The provider that *sends* the email. |
+| `SMTP_PORT` | `2525` | Defaults to `587`. See the DigitalOcean note below. |
+| `SMTP_SECURITY` | `starttls` | `starttls` (default), `ssl` (implicit TLS, usually port 465), or `none`. `none` is only for a local test server and is refused if a username or password is set. |
+| `SMTP_USERNAME` | `apikey` | Login for the SMTP provider. |
+| `SMTP_PASSWORD` | *(secret)* | An app password or API key. Never a personal password. Never commit it. |
+| `SMTP_FROM` | `Session Smith <noreply@session-smith.com>` | Sender address. Defaults to `SMTP_USERNAME`. Most providers require a verified sender or domain. |
+
+Settings are read on every send. After editing `.env`, recreate the API
+container (`docker compose up -d api`) so it picks up the new values.
+
+### DigitalOcean Droplets block the usual SMTP ports
+
+DigitalOcean blocks outgoing SMTP on ports 25, 465 and 587 on Droplets by
+default ([DigitalOcean docs](https://docs.digitalocean.com/support/why-is-smtp-blocked/)).
+On the Droplet, either:
+
+- use a mail provider that also accepts an alternate port such as 2525, with
+  `SMTP_SECURITY=starttls` (check your provider's SMTP docs for its ports), or
+- ask DigitalOcean support to lift the block for the account.
+
+Sending through Gmail directly (`smtp.gmail.com`) only works on 465/587, so it
+will not work from the Droplet while the block is in place. A Gmail address can
+still be the receiving `FEATURE_REQUEST_INBOX`.
+
+### Checking delivery after a deploy
+
+1. Sign in with a test account, open **Request a feature**, and send a short test.
+2. Check that the email arrives in the inbox.
+3. If it does not arrive, check the API logs and the saved row:
+
+```bash
+docker compose logs api | grep "Feature request"
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, email_status, email_error, created_at FROM feature_requests ORDER BY created_at DESC LIMIT 5"'
+```
+
+A `ConnectionRefusedError` or timeout usually means a blocked port. An
+`SMTPAuthenticationError` means the username or password is wrong.
+
+### Local testing with a fake inbox
+
+[Mailpit](https://github.com/axllent/mailpit) catches mail locally:
+
+```bash
+docker run -d --rm --name mailpit -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 axllent/mailpit
+```
+
+Then run the API outside Docker (see the README) with
+`FEATURE_REQUEST_INBOX=team@example.com`, `SMTP_HOST=127.0.0.1`,
+`SMTP_PORT=1025`, `SMTP_SECURITY=none` and `SMTP_FROM=noreply@example.com`.
+Messages appear at <http://localhost:8025>.
+
+## Future work
+
+- **Agent triage:** a future agent can read new rows from `feature_requests`
+  (and join `app_users` for the sender) to group, label or reply to requests.
+  Nothing in this feature depends on email for that.
+- **Volume:** `SELECT date_trunc('week', created_at), count(*) FROM
+  feature_requests GROUP BY 1 ORDER BY 1` gives requests per week.
+- **Retries:** rows with `email_status = 'failed'` are not retried
+  automatically yet.

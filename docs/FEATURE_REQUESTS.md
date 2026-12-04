@@ -34,13 +34,13 @@ still saved, just not emailed.
 
 | Variable | Example | Notes |
 | --- | --- | --- |
-| `FEATURE_REQUEST_INBOX` | `ideas@session-smith.com` | The team's dedicated inbox. Any mailbox works, including Gmail. |
-| `SMTP_HOST` | `smtp.sendgrid.net` | The provider that *sends* the email. |
-| `SMTP_PORT` | `2525` | Defaults to `587`. See the DigitalOcean note below. |
-| `SMTP_SECURITY` | `starttls` | `starttls` (default), `ssl` (implicit TLS, usually port 465), or `none`. `none` is only for a local test server and is refused if a username or password is set. |
-| `SMTP_USERNAME` | `apikey` | Login for the SMTP provider. |
+| `FEATURE_REQUEST_INBOX` | `team-inbox@gmail.com` | The team's dedicated inbox. Any mailbox works, including Gmail. |
+| `SMTP_HOST` | `smtp.resend.com` | The service that *sends* the email. |
+| `SMTP_PORT` | `2465` | Defaults to `587`. See the DigitalOcean note below. |
+| `SMTP_SECURITY` | `ssl` | `starttls` (default), `ssl` (implicit TLS, e.g. ports 465 and 2465), or `none`. `none` is only for a local test server and is refused if a username or password is set. |
+| `SMTP_USERNAME` | `resend` | Login for the sending service. |
 | `SMTP_PASSWORD` | *(secret)* | An app password or API key. Never a personal password. Never commit it. |
-| `SMTP_FROM` | `Session Smith <noreply@session-smith.com>` | Sender address. Defaults to `SMTP_USERNAME`. Most providers require a verified sender or domain. |
+| `SMTP_FROM` | `Session Smith <onboarding@resend.dev>` | Sender address. Defaults to `SMTP_USERNAME`. Sending services only accept senders they have verified. |
 
 Settings are read on every send. After editing `.env`, recreate the API
 container (`docker compose up -d api`) so it picks up the new values.
@@ -48,38 +48,55 @@ container (`docker compose up -d api`) so it picks up the new values.
 ### Our setup: Gmail inbox + Resend
 
 Requests go to a dedicated team Gmail account. They are sent through
-[Resend](https://resend.com)'s free plan (100 emails per day). Resend accepts
-SMTP on port 2465, which DigitalOcean does not block. The repository is public,
-so the inbox address lives only in the droplet's `.env`. Ask Jay for it.
+[Resend](https://resend.com)'s free plan (100 emails per day) on port 2465.
+The repository is public, so the inbox address and the Resend API key live
+only in `.env`. Ask Jay for them.
 
-1. Create a Resend account and add the domain `session-smith.com`.
-2. Add the DNS records Resend shows to session-smith.com. Wait until Resend
-   marks the domain as verified.
-3. Create a Resend API key with sending access only.
-4. Put these in the droplet's `.env`:
+The sender is Resend's shared test address, `onboarding@resend.dev`, which
+needs no DNS setup. It can only deliver to the email address the Resend account
+was created with, so `FEATURE_REQUEST_INBOX` must be exactly that address. Our
+team Gmail is that address, and every request goes only to it, so this is
+enough for this feature.
+
+1. Put these in the droplet's `.env`:
 
    ```dotenv
-   FEATURE_REQUEST_INBOX=<the team Gmail address>
+   FEATURE_REQUEST_INBOX=<the team Gmail, the same address the Resend account uses>
    SMTP_HOST=smtp.resend.com
    SMTP_PORT=2465
    SMTP_SECURITY=ssl
    SMTP_USERNAME=resend
    SMTP_PASSWORD=<the Resend API key>
-   SMTP_FROM=Session Smith <noreply@session-smith.com>
+   SMTP_FROM=Session Smith <onboarding@resend.dev>
    ```
 
-5. Restart the API and send a test request (see "Checking delivery after a
-   deploy" below). If the first email lands in Gmail's Spam folder, mark it
-   "Not spam".
+2. Restart the API and send a test request (see "Checking delivery after a
+   deploy" below).
+3. In the team Gmail, create a filter for `from:onboarding@resend.dev` and tick
+   **Never send it to Spam**. Mail from the shared test address is more likely
+   to be flagged.
 
 The app never signs in to the Gmail account; it only sends to it. The Gmail
 password stays with the team and never goes in `.env`.
+
+#### Later, if needed: send from session-smith.com
+
+Verify the domain only if the app starts emailing anyone besides the team
+inbox, or if Resend stops allowing the test sender, which it describes as
+meant for testing. The domain's DNS is hosted at GoDaddy:
+
+1. In Resend, go to **Domains → Add Domain**, add `session-smith.com`, and use
+   **Auto Configure** to add the records to GoDaddy. Wait for "Verified".
+2. GoDaddy already has a `_dmarc` record. Do not add a second one; two DMARC
+   records invalidate each other.
+3. Change the sender to `SMTP_FROM=Session Smith <noreply@session-smith.com>`.
 
 ### DigitalOcean Droplets block the usual SMTP ports
 
 DigitalOcean blocks outgoing SMTP on ports 25, 465 and 587 on Droplets by
 default ([DigitalOcean docs](https://docs.digitalocean.com/support/why-is-smtp-blocked/)).
-On the Droplet, either:
+Our setup uses port 2465, which works whether or not the block applies. With
+another provider, either:
 
 - use a mail provider that also accepts an alternate port such as 2525, with
   `SMTP_SECURITY=starttls` (check your provider's SMTP docs for its ports), or
@@ -101,7 +118,9 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
 ```
 
 A `ConnectionRefusedError` or timeout usually means a blocked port. An
-`SMTPAuthenticationError` means the username or password is wrong.
+`SMTPAuthenticationError` means the username or password is wrong. An error
+about "testing emails" or verifying a domain means `FEATURE_REQUEST_INBOX` is
+not the email address the Resend account was created with (see "Our setup").
 
 ### Local testing with a fake inbox
 

@@ -492,6 +492,13 @@ def _outline_from_prep(sections: SessionPrepOutput) -> list[str]:
     if sections.opening_scene:
         lines.append(f"Opening: {sections.opening_scene}")
     lines.extend(f"{beat.title}: {beat.description}" for beat in sections.main_beats)
+    for label, items in (
+        ("NPC", sections.npcs),
+        ("Faction move", sections.faction_moves),
+        ("Encounter", sections.encounters),
+        ("Clue", sections.clues),
+    ):
+        lines.extend(f"{label}: {item}" for item in items)
     lines.extend(f"Open question: {question}" for question in sections.open_questions_for_gm)
     return lines or [sections.summary]
 

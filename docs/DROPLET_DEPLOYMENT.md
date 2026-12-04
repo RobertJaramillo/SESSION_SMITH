@@ -133,3 +133,19 @@ Do not include credentials, cookies, OAuth codes or reset links in screenshots o
 ## Recovery boundary
 
 Keep the previous commit and database backup available, but assess schema compatibility before rolling code back. A database restore discards writes made after the backup and does not undo changes in Firebase. After users change passwords in Firebase, switching AUTH_PROVIDER back to local can reactivate stale local password hashes; it is not a safe routine rollback. Keep traffic paused and resolve identity/configuration failures before reopening access.
+
+## Temporary preview password
+
+While the app runs with `AUTH_PROVIDER=local` on a public host, protect it with Caddy basic auth. Generate a hash with `caddy hash-password`, add this inside the `session-smith.com` block of `/etc/caddy/conf.d/session-smith.conf` (server only; do not commit the hash), then validate and reload Caddy:
+
+```
+basic_auth {
+    preview <password hash>
+}
+```
+
+Remove the block when switching to `AUTH_PROVIDER=firebase`.
+
+## Nightly backup
+
+On the current Droplet, root's crontab runs `/root/session-smith-backup.sh` daily at 03:30 server time. It writes compressed dumps to `/root/backups/session-smith/`, keeps 14 days and logs to `/var/log/session-smith-backup.log`. These copies are on the same machine as the database, so also keep a copy off the Droplet.

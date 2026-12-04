@@ -215,3 +215,18 @@ source of truth for local setup.
 ## License
 
 See [LICENSE](LICENSE).
+
+### Canon visibility
+
+Raw notes, World Builder inputs, and pending AI proposals are owner-only.
+Approving a proposal defaults to **Private — owner only**; the owner may choose
+**Shared with players** during review or change it later in the canon browser.
+Players receive only shared canon from the API and cannot change visibility.
+Private canon remains available to the owner's AI prep and exports.
+
+Migration `011_canon_visibility.sql` makes existing canon private until explicitly
+shared. The Docker stack applies migrations on startup; rebuild with
+`docker compose up -d --build`. For manual development, run
+`python -m backend.migrate` before starting the updated API.
+Changing shared canon back to private removes it from subsequent player requests;
+it cannot retract information players have already seen or copied.

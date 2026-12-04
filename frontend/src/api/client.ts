@@ -4,6 +4,7 @@ import type {
 } from "../domain/worldbuilding";
 import type {
   ApiCanonEvent,
+  CanonVisibility,
   ApiEntry,
   ApiJob,
   ApiProposal,
@@ -152,6 +153,12 @@ export function listEntries(campaignId: string) {
   return request<ApiEntry[]>(`/v1/campaigns/${campaignId}/entries`);
 }
 
+export function updateCanonVisibility(campaignId: string, canonId: string, visibility: CanonVisibility) {
+  return request<{ id: string; visibility: CanonVisibility }>(`/v1/campaigns/${campaignId}/canon-events/${canonId}`, {
+    method: "PATCH", body: JSON.stringify({ visibility }),
+  });
+}
+
 export function listCanonEvents(campaignId: string) {
   return request<ApiCanonEvent[]>(`/v1/campaigns/${campaignId}/canon-events`);
 }
@@ -194,8 +201,9 @@ export function reviewProposal(
   proposalId: string,
   action: ReviewAction,
   detail?: string,
+  visibility: CanonVisibility = "private",
 ) {
-  const payload: Record<string, unknown> = { action };
+  const payload: Record<string, unknown> = { action, visibility };
   if (action === "edit_approve") payload.editedPayload = { summary: detail };
   if (action === "reject") payload.reason = detail;
   return request<{

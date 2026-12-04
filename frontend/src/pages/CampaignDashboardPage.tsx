@@ -254,7 +254,6 @@ export function CampaignDashboardPage({
           onClose={() => setSettingsOpen(false)}
           provider={provider}
           onManageProvider={() => {
-            setSettingsOpen(false);
             onManageProvider();
           }}
         />

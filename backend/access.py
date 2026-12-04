@@ -67,6 +67,7 @@ class AccountAccessMiddleware:
             role = await run_in_threadpool(accounts.role,campaign_id,user['id'])
             if not role:
                 return await reject('Campaign not found.',404)
+            scope['state']['campaign_role'] = role
             if role != 'owner':
                 # Private GM notes, AI context, prep and proposals are owner-only.
                 suffix = parts[3] if len(parts)>3 and parts[1]=='campaigns' else ''

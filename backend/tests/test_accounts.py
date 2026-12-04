@@ -104,6 +104,29 @@ class AccountTests(unittest.TestCase):
             proposals,_ = await call('GET',f'/v1/campaigns/{cid}/memory-proposals',cookie=ca)
             self.assertTrue(proposals)
             await call('PATCH',f"/v1/memory-proposals/{proposals[0]['id']}",{'action':'approve'},cb,403)
+            # Approval never publishes secrets by default, and visibility is enforced server-side.
+            approved,_ = await call('PATCH',f"/v1/memory-proposals/{proposals[0]['id']}",{'action':'approve'},ca)
+            canon_id = approved['createdCanonId']
+            canon_path = f'/v1/campaigns/{cid}/canon-events'
+            owner_canon,_ = await call('GET',canon_path,cookie=ca)
+            self.assertEqual(next(row for row in owner_canon if row['id']==canon_id)['visibility'],'private')
+            player_canon,_ = await call('GET',canon_path,cookie=cb)
+            self.assertNotIn(canon_id,[row['id'] for row in player_canon])
+            item_path = f'{canon_path}/{canon_id}'
+            await call('PATCH',item_path,{'visibility':'shared'},cb,403)
+            await call('PATCH',item_path,{'visibility':'public'},ca,422)
+            other,_ = await call('POST','/v1/campaigns',{'name':'Other owned world'},ca,201)
+            await call('PATCH',f"/v1/campaigns/{other['campaignId']}/canon-events/{canon_id}",{'visibility':'shared'},ca,404)
+            await call('PATCH',item_path,{'visibility':'shared'},ca)
+            player_canon,_ = await call('GET',canon_path,cookie=cb)
+            self.assertIn(canon_id,[row['id'] for row in player_canon])
+            await call('PATCH',item_path,{'visibility':'private'},ca)
+            player_canon,_ = await call('GET',canon_path,cookie=cb)
+            self.assertNotIn(canon_id,[row['id'] for row in player_canon])
+            if len(proposals)>1:
+                shared,_ = await call('PATCH',f"/v1/memory-proposals/{proposals[1]['id']}",{'action':'approve','visibility':'shared'},ca)
+                player_canon,_ = await call('GET',canon_path,cookie=cb)
+                self.assertIn(shared['createdCanonId'],[row['id'] for row in player_canon])
             await call('DELETE',f'/v1/campaigns/{cid}/members/{a["id"]}',cookie=ca,expected=404)
             await call('DELETE',f'/v1/campaigns/{cid}/members/{b["id"]}',cookie=ca)
             await call('GET',f'/v1/campaigns/{cid}',cookie=cb,expected=404)

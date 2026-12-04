@@ -30,7 +30,7 @@ from backend.access import AccountAccessMiddleware
 from backend import usage_limits
 from backend.db import postgres_enabled
 from backend.llm_provider import get_provider
-from backend.models.requests import CampaignCreate, CampaignPatch, EntryCreate, NotesCreate, PrepJobCreate, ProposalReview, SessionPrepApprove, WorldBuildCreate
+from backend.models.requests import CampaignCreate, CampaignPatch, CanonVisibilityPatch, EntryCreate, NotesCreate, PrepJobCreate, ProposalReview, SessionPrepApprove, WorldBuildCreate
 from backend.repositories.campaigns import build_campaign_repository
 from backend.repositories.entries import PostgresEntryRepository
 from backend.repositories.jobs import PostgresJobRepository
@@ -347,16 +347,39 @@ def _inmemory_canon_with_origin(state: dict[str, Any]) -> list[dict[str, Any]]:
     """In-memory canon rows carry `promptVersion` (see review_proposal); derive
     `origin` from it at read time, mirroring proposals.list_canon()'s Postgres
     shape so callers don't need to branch on backend."""
-    return [{**row, "origin": classify_canon_origin(row.get("promptVersion"))} for row in state["canon"]]
+    return [{**row, "visibility": row.get("visibility", "private"), "origin": classify_canon_origin(row.get("promptVersion"))} for row in state["canon"]]
 
 
 @app.get("/v1/campaigns/{campaign_id}/canon-events")
-def list_canon_events(campaign_id: str) -> Any:
+def list_canon_events(campaign_id: str, request: Request) -> Any:
+    with store.lock:
+        _campaign_or_404(campaign_id)
+        shared_only = request.state.campaign_role != "owner"
+        if postgres_enabled():
+            canon = proposals.list_canon(campaign_id, shared_only=shared_only)
+        else:
+            canon = _inmemory_canon_with_origin(store.ensure_state(campaign_id))
+            if shared_only:
+                canon = [item for item in canon if item["visibility"] == "shared"]
+        response = data(canon)
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
+
+@app.patch("/v1/campaigns/{campaign_id}/canon-events/{canon_id}")
+def update_canon_visibility(campaign_id: str, canon_id: str, payload: CanonVisibilityPatch) -> Any:
     with store.lock:
         _campaign_or_404(campaign_id)
         if postgres_enabled():
-            return data(proposals.list_canon(campaign_id))
-        return data(_inmemory_canon_with_origin(store.ensure_state(campaign_id)))
+            result = proposals.set_canon_visibility(campaign_id, canon_id, payload.visibility)
+            if result is None:
+                raise _not_found("canon")
+            return data(result)
+        canon = next((item for item in store.ensure_state(campaign_id)["canon"] if item["id"] == canon_id), None)
+        if canon is None:
+            raise _not_found("canon")
+        canon["visibility"] = payload.visibility
+        return data({"id": canon_id, "visibility": payload.visibility})
 
 
 @app.get("/v1/campaigns/{campaign_id}/world-export")
@@ -768,6 +791,7 @@ def review_proposal(proposal_id: str, payload: ProposalReview) -> Any:
                 action=payload.action,
                 edited_summary=(payload.editedPayload or {}).get("summary", "").strip() or None,
                 reason=payload.reason,
+                visibility=payload.visibility,
             )
         except ValueError as error:
             code = str(error)
@@ -796,6 +820,7 @@ def review_proposal(proposal_id: str, payload: ProposalReview) -> Any:
                 state["canon"].append({
                     "id": created_canon_id, "category": proposal["category"], "summary": proposal["summary"],
                     "promptVersion": proposal.get("promptVersion"),
+                    "visibility": payload.visibility,
                 })
             else:
                 proposal["status"] = "rejected"

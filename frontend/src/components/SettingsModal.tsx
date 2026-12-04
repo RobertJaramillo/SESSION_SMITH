@@ -213,6 +213,7 @@ function SettingUpdateModal({
     newValue.length > 0 && confirmValue.length > 0 && newValue === confirmValue;
   return (
     <Dialog labelledBy="setting-update-title" onClose={onClose} className="settings-modal setting-update-modal" overlayClassName="nested-modal-backdrop">
+        <button className="back-button" type="button" onClick={onClose}><span aria-hidden="true">←</span>Back to settings</button>
         <div className="settings-modal-header">
           <div>
             <span className="eyebrow">Update setting</span>

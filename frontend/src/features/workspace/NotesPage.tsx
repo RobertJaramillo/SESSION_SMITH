@@ -32,6 +32,7 @@ export function NotesPage({
         body="Session 0 is your initial world setup; Session 1 and up capture later play. Paste your raw notes and the AI worker turns them into canon candidates for your review."
       />
       <article className="card full-card">
+        <p className="privacy-note">Private — owner only. Raw notes are never shared with players. Choose visibility for each canon memory when reviewing it.</p>
         <label>
           Session number
           <input

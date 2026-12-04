@@ -42,6 +42,7 @@ import {
 } from "../api/client";
 import type {
   ApiCanonEvent,
+  CanonVisibility,
   ApiEntry,
   ApiProposal,
   ApiWorkspaceSummary,
@@ -122,7 +123,7 @@ export function WorkspaceRoute() {
   }
 
   if (campaign.role !== "owner" && campaign.role !== "gm") {
-    return <main className="page-panel"><button onClick={() => navigate("/campaigns")}>Back to campaigns</button>
+    return <main className="page-panel"><button className="back-button" type="button" onClick={() => navigate("/campaigns")}><span aria-hidden="true">←</span>Back to campaigns</button>
       <h1>{campaign.name}</h1><p>Owned by {campaign.owner?.name} · Your role: {campaign.role}</p>
       <p>View the approved campaign canon shared by your GM.</p>
       <CampaignCanonBrowserPage campaignId={campaign.campaignId} />
@@ -273,11 +274,12 @@ function CampaignWorkspaceView({
     id: string,
     action: ReviewAction,
     detail?: string,
+    visibility: CanonVisibility = "private",
   ) => {
     const target = proposals.find((proposal) => proposal.id === id);
     const title = target?.title ?? "proposal";
     try {
-      await apiReviewProposal(id, action, detail);
+      await apiReviewProposal(id, action, detail, visibility);
       await refresh();
       if (action === "reject") {
         setReviewFeedback(`Rejected: ${title}${detail ? ` — ${detail}` : ""}.`);
@@ -467,7 +469,7 @@ function CampaignWorkspaceView({
         />
       )}
       {activePage === "canon-browser" && (
-        <CampaignCanonBrowserPage campaignId={campaign.campaignId} />
+        <CampaignCanonBrowserPage campaignId={campaign.campaignId} canManageVisibility />
       )}
       {activePage === "settings" && (
         <CampaignSettingsPage campaign={campaign} onOwnershipTransferred={onBackToCampaigns} onDeleted={onBackToCampaigns} />

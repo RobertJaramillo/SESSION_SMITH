@@ -160,6 +160,7 @@ describe("workspace flows (via the /v1 mock API)", () => {
     fireEvent.change(screen.getByPlaceholderText(/npc, faction, region/i), {
       target: { value: "oath" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     expect(
       await screen.findByText(/binding oaths require a witnessed vow/i),

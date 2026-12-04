@@ -104,6 +104,7 @@ export function WorldBuilderPage({
         title="Build your world"
         body="Step through the 18 categories and add what you know as tiles. When you build, the AI grounds every category on what you've provided and drafts the rest, so all 18 come back with cohesive, interlinked canon for you to review — then Seal world when you're happy."
       />
+      <p className="privacy-note">Private — owner only. Your inputs and generated proposals stay private. Choose what players can see when you approve each canon memory.</p>
       <WorldBuildStatus
         buildFeedback={buildFeedback}
         buildProgress={buildProgress}

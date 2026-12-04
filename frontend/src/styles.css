@@ -1613,3 +1613,52 @@ button.visibility-toggle:focus-visible { outline: 2px solid #f6b44b; outline-off
 @media (prefers-reduced-motion: reduce) {
   .visibility-track, .visibility-thumb { transition: none; }
 }
+
+/* Request a feature */
+button.feature-request-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid #ffffff16;
+  background: transparent;
+  color: #b9c4d5;
+  box-shadow: none;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+button.feature-request-button:hover {
+  background: #ffffff08;
+  color: #f6efe7;
+  box-shadow: none;
+}
+.feature-request-button svg { flex: 0 0 auto; color: #f6b44b; }
+/* Pinned to the bottom of the scrolling sidebar so it is visible on short
+   screens; the negative offsets cancel the sidebar's 2rem padding. */
+.sidebar-footer {
+  position: sticky;
+  bottom: -2rem;
+  margin: 1.5rem -2rem -2rem;
+  padding: 1rem 2rem 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #080c14;
+}
+.sidebar-footer .feature-request-button { width: 100%; }
+@media (max-width: 950px) {
+  .sidebar-footer { position: static; margin: 1.5rem 0 0; padding: 1rem 0 0; background: none; }
+}
+.player-view-actions { display: flex; justify-content: flex-start; margin-bottom: 1rem; }
+.feature-request-modal textarea { min-height: 160px; }
+.feature-request-modal label { margin: 0.5rem 0 0; }
+.feature-request-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #8491a7;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.feature-request-count { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.feature-request-sent { line-height: 1.6; }
+@media (max-width: 760px) {
+  .dashboard-header-bar .feature-request-button { flex: 1; justify-content: center; }
+}

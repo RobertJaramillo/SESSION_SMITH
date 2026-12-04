@@ -101,6 +101,27 @@ class CanonVisibilityPatch(BaseModel):
     visibility: Literal["private", "shared"]
 
 
+class FeatureRequestCreate(BaseModel):
+    """A suggestion from the in-app "Request a feature" box."""
+
+    message: str = Field(max_length=4_000)
+    # The app path the person was on, for context. Never a full URL.
+    page: str = Field(default="", max_length=300)
+
+    @field_validator("message")
+    @classmethod
+    def message_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Describe the feature you would like.")
+        return value.strip()
+
+    @field_validator("page")
+    @classmethod
+    def app_path_only(cls, value: str) -> str:
+        value = " ".join(value.split())
+        return value if value.startswith("/") and not value.startswith("//") else ""
+
+
 class ProposalReview(BaseModel):
     visibility: Literal["private", "shared"] = "private"
     action: Literal["approve", "edit_approve", "reject"]

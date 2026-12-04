@@ -3,6 +3,7 @@ import { ShareCampaignDialog } from "../components/ShareCampaignDialog";
 import { FriendsPanel } from "../components/FriendsPanel";
 import { createCampaign, getCampaignSections, type Account } from "../api/client";
 import { CreateCampaignDialog } from "../components/CreateCampaignDialog";
+import { FeatureRequestButton } from "../components/FeatureRequestButton";
 import { SettingsModal } from "../components/SettingsModal";
 import type {
   CampaignListSection,
@@ -149,6 +150,7 @@ export function CampaignDashboardPage({
               <FriendsPanel onJoined={() => setRefreshKey(key => key + 1)} />
             </div>}
           </div>
+          <FeatureRequestButton />
           <button
             className="create-campaign-button"
             onClick={() => setCreateOpen(true)}

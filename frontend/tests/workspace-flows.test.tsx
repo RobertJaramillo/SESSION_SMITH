@@ -82,6 +82,25 @@ describe("workspace flows (via the /v1 mock API)", () => {
     ).toBeTruthy();
   });
 
+  it("explains a usage limit on the notes page and keeps the notes", async () => {
+    server.use(
+      http.post("*/v1/campaigns/:campaignId/notes", () =>
+        HttpResponse.json(
+          { error: { code: "ai_limit_user", message: "AI usage limit: your monthly allowance is used up." } },
+          { status: 429 },
+        ),
+      ),
+    );
+    openAt(`/campaigns/${GLASS_MOON}/notes`);
+    const notes = await screen.findByPlaceholderText(/paste this session's raw table notes/i);
+    fireEvent.change(notes, { target: { value: "The bell cracked." } });
+    fireEvent.click(screen.getByRole("button", { name: /submit notes for ai review/i }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(/monthly allowance is used up/i);
+    expect((notes as HTMLTextAreaElement).value).toBe("The bell cracked.");
+    server.resetHandlers();
+  });
+
   it("generates a session prep outline from a goal", async () => {
     openAt(`/campaigns/${GLASS_MOON}/session-prep`);
 

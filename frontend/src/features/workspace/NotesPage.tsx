@@ -5,10 +5,12 @@ import type { CampaignSummary } from "../../domain/worldbuilding";
 export function NotesPage({
   campaign,
   extracting,
+  error,
   onSubmit,
 }: {
   campaign: CampaignSummary;
   extracting: boolean;
+  error?: string;
   onSubmit: (submission: {
     note: string;
     sessionNumber: string;
@@ -77,6 +79,11 @@ export function NotesPage({
             Clear
           </button>
         </div>
+        {error && (
+          <p className="empty-state" role="alert">
+            {error} Your notes were not saved.
+          </p>
+        )}
         {extracting && (
           <p className="empty-state" role="status">
             The AI worker is reading your notes and drafting proposed canon

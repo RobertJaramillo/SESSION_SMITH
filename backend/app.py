@@ -27,6 +27,7 @@ from backend.auth import SESSION_SECRET
 from backend.auth import router as auth_router
 from backend.accounts import accounts, router as accounts_router
 from backend.access import AccountAccessMiddleware
+from backend import usage_limits
 from backend.db import postgres_enabled
 from backend.llm_provider import get_provider
 from backend.models.requests import CampaignCreate, CampaignPatch, EntryCreate, NotesCreate, PrepJobCreate, ProposalReview, SessionPrepApprove, WorldBuildCreate
@@ -428,6 +429,26 @@ def list_proposals(campaign_id: str, proposal_status: str | None = None, status:
 
 
 
+def _reserve_if_hosted(request: Request, provider: Any, kind: str) -> str | None:
+    """Hold allowance for work the server's key will pay for; raises 429 at a limit."""
+    if not usage_limits.is_hosted(provider, request.headers):
+        return None
+    return usage_limits.reserve(request.state.user["id"], kind)
+
+
+def _run_and_settle(charge_id: str | None, task: Any, job_id: str, *args: Any) -> None:
+    try:
+        task(job_id, *args)
+    finally:
+        if charge_id:
+            usage_limits.settle_job(charge_id, job_id)
+
+
+@app.get("/v1/usage")
+def hosted_usage(request: Request) -> Any:
+    return data(usage_limits.summary(request.state.user["id"]))
+
+
 def _complete_extraction(job_id: str, campaign_id: str, payload: NotesCreate, provider: Any, note_id: str | None = None, session_id: str | None = None) -> None:
     source = f"Session {payload.sessionNumber}" + (f" — {payload.title.strip()}" if payload.title.strip() else "")
     if postgres_enabled():
@@ -457,15 +478,19 @@ def submit_notes(campaign_id: str, payload: NotesCreate, background_tasks: Backg
         if not postgres_enabled() and getattr(provider, 'name', 'demo') != 'demo':
             raise HTTPException(503, detail={'code': 'provider_requires_database', 'message': 'Live AI generation requires the PostgreSQL stack. Offline development supports the demo provider only.'})
         if postgres_enabled():
+            # Reserve before saving, so a refused request leaves nothing behind.
+            charge_id = _reserve_if_hosted(request, provider, "extract") if payload.startExtraction else None
             try:
                 note_id, session_id = sessions.create_note(
                     campaign_id, content=payload.content, session_number=payload.sessionNumber, title=payload.title,
                 )
             except ValueError as error:
+                if charge_id:
+                    usage_limits.release(charge_id)
                 raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={"code": "invalid_session_number", "message": str(error)}) from error
             job_id = jobs.create(campaign_id, job_type="extract_memory", session_id=session_id)
             if payload.startExtraction:
-                background_tasks.add_task(_complete_extraction, job_id, campaign_id, payload, provider, note_id, session_id)
+                background_tasks.add_task(_run_and_settle, charge_id, _complete_extraction, job_id, campaign_id, payload, provider, note_id, session_id)
             return data({"noteId": note_id, "jobId": job_id, "status": "pending"}, status.HTTP_202_ACCEPTED)
         store.ensure_state(campaign_id)
         note_id, job_id = _id("note"), _id("job")
@@ -538,8 +563,9 @@ def submit_prep_job(campaign_id: str, payload: PrepJobCreate, background_tasks: 
         if not postgres_enabled() and getattr(provider, 'name', 'demo') != 'demo':
             raise HTTPException(503, detail={'code': 'provider_requires_database', 'message': 'Live AI generation requires the PostgreSQL stack. Offline development supports the demo provider only.'})
         if postgres_enabled():
+            charge_id = _reserve_if_hosted(request, provider, "prep")
             job_id = jobs.create(campaign_id, job_type="generate_session_prep")
-            background_tasks.add_task(_complete_prep, job_id, campaign_id, payload, provider)
+            background_tasks.add_task(_run_and_settle, charge_id, _complete_prep, job_id, campaign_id, payload, provider)
             return data({"jobId": job_id, "status": "pending"}, status.HTTP_202_ACCEPTED)
         store.ensure_state(campaign_id)
         job_id = _id("job")
@@ -674,7 +700,9 @@ def build_world(campaign_id: str, payload: WorldBuildCreate, background_tasks: B
         # they cover, and the AI fills in the rest, so every build covers all 18.
         expand_labels = [label.value for label in WorldCategoryLabel]
 
+        charge_id = None
         if postgres_enabled():
+            charge_id = _reserve_if_hosted(request, provider, "world")
             job_id = jobs.create(campaign_id, job_type="extract_memory")
         else:
             job_id = _id("job")
@@ -683,7 +711,7 @@ def build_world(campaign_id: str, payload: WorldBuildCreate, background_tasks: B
                 "error": None, "campaignId": campaign_id, "sessionNumber": 0,
                 "createdAt": datetime.now(timezone.utc).isoformat(),
             }
-    background_tasks.add_task(_complete_build_world, job_id, campaign_id, expand_labels, entries_note, campaign["name"], provider)
+    background_tasks.add_task(_run_and_settle, charge_id, _complete_build_world, job_id, campaign_id, expand_labels, entries_note, campaign["name"], provider)
     return data({"jobId": job_id, "status": "pending"}, status.HTTP_202_ACCEPTED)
 
 

@@ -53,6 +53,7 @@ class Accounts:
         self.memory.executescript(Path(__file__).with_name("migrations").joinpath("008_google_identities.sql").read_text())
         self.memory.executescript(Path(__file__).with_name("migrations").joinpath("010_firebase_identities.sql").read_text())
         self.memory.executescript(Path(__file__).with_name("migrations").joinpath("011_campaign_soft_delete.sql").read_text().replace(' REFERENCES campaigns(id) ON DELETE CASCADE', ''))
+        self.memory.executescript(Path(__file__).with_name("migrations").joinpath("012_ai_charges.sql").read_text())
 
     @contextmanager
     def transaction(self):

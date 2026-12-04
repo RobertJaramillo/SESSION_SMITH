@@ -62,6 +62,7 @@ run_backend() {
     backend.tests.test_schemas \
     backend.tests.test_exporting \
     backend.tests.test_prep_outline \
+    backend.tests.test_usage_limits \
     backend.tests.test_proposals_repository \
     backend.tests.test_worker_pipeline \
     -v

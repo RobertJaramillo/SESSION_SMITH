@@ -35,6 +35,7 @@ import {
   pollJob,
   reviewProposal as apiReviewProposal,
   sealWorld,
+  ApiError,
   submitBuildWorld,
   submitPrepJob,
   submitSessionNotes,
@@ -160,6 +161,7 @@ function CampaignWorkspaceView({
   const [extracting, setExtracting] = useState(false);
   const [proposals, setProposals] = useState<ApiProposal[]>([]);
   const [reviewFeedback, setReviewFeedback] = useState("");
+  const [notesError, setNotesError] = useState("");
   const [savedEntries, setSavedEntries] = useState<ApiEntry[]>([]);
   const [worldStatus, setWorldStatus] = useState<"draft" | "sealed">(
     campaign.worldStatus,
@@ -246,6 +248,7 @@ function CampaignWorkspaceView({
   const submitNote = async ({ note, sessionNumber, title }: NoteSubmission) => {
     if (!note.trim() || extracting) return;
     setExtracting(true);
+    setNotesError("");
     try {
       const { jobId } = await submitSessionNotes(campaign.campaignId, {
         content: note,
@@ -255,7 +258,11 @@ function CampaignWorkspaceView({
       await pollJob(jobId);
       await refresh();
       onNavigate("review-queue");
-    } catch {
+    } catch (error) {
+      // A usage limit refuses the notes up front, so say why where they are.
+      if (error instanceof ApiError && error.code?.startsWith("ai_limit_")) {
+        setNotesError(error.message);
+      }
       setReviewFeedback("Extraction failed — please try submitting again.");
     } finally {
       setExtracting(false);
@@ -446,6 +453,7 @@ function CampaignWorkspaceView({
         <SessionNotesPage
           campaign={campaign}
           extracting={extracting}
+          error={notesError}
           onSubmit={submitNote}
         />
       )}

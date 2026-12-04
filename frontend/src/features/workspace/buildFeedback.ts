@@ -17,6 +17,16 @@ function describeJobFailure(
 ): BuildFeedback {
   const detail = error?.toLowerCase() ?? "";
 
+  // Our own limits come first: their wording must not read as an OpenAI error.
+  if (detail.startsWith("ai usage limit")) {
+    return {
+      kind: "error",
+      title: "AI usage limit reached",
+      message: error ?? "",
+      guidance: "Nothing was changed.",
+    };
+  }
+
   if (
     detail.includes("credit_balance_exhausted") ||
     detail.includes("insufficient_quota") ||

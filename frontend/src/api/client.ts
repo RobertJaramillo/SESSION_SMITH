@@ -90,6 +90,9 @@ export function createCampaign(input: { name: string; description: string }) {
   });
 }
 
+export const deleteCampaign = (campaignId: string) =>
+  request(`/v1/campaigns/${campaignId}`, { method: "DELETE" });
+
 export function updateCampaign(
   campaignId: string,
   patch: { name?: string; visibility?: string; model?: string },

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CampaignMembersPanel } from "../../components/CampaignMembersPanel";
-import { exportCampaign as downloadCampaign, updateCampaign } from "../../api/client";
+import { deleteCampaign, exportCampaign as downloadCampaign, updateCampaign } from "../../api/client";
 import { PageHeader } from "../../components/Layout";
 import {
   type CampaignSummary,
@@ -9,10 +9,25 @@ import {
 export function CampaignSettingsPage({
   campaign,
   onOwnershipTransferred,
+  onDeleted,
 }: {
   campaign: CampaignSummary;
   onOwnershipTransferred?: () => void;
+  onDeleted?: () => void;
 }) {
+  const [confirmName, setConfirmName] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const removeCampaign = async () => {
+    if (confirmName !== campaign.name || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteCampaign(campaign.campaignId);
+      onDeleted?.();
+    } catch {
+      setStatus("Could not delete the campaign — please try again.");
+      setDeleting(false);
+    }
+  };
   const [status, setStatus] = useState("");
   const [exporting, setExporting] = useState(false);
   const [name, setName] = useState(campaign.name);
@@ -104,6 +119,29 @@ export function CampaignSettingsPage({
 
           </div>
         </article>
+        {campaign.role === "owner" && (
+          <article className="card">
+            <h3>Delete campaign</h3>
+            <p>
+              This removes the campaign for you and every player. You cannot
+              undo it from the app.
+            </p>
+            <label>
+              Type “{campaign.name}” to confirm
+              <input
+                onChange={(event) => setConfirmName(event.target.value)}
+                value={confirmName}
+              />
+            </label>
+            <button
+              disabled={confirmName !== campaign.name || deleting}
+              onClick={() => void removeCampaign()}
+              type="button"
+            >
+              {deleting ? "Deleting…" : "Delete campaign"}
+            </button>
+          </article>
+        )}
       </div>
       {status && (
         <p className="empty-state" role="status">

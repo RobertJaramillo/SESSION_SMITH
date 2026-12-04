@@ -226,6 +226,15 @@ export const handlers = [
     return HttpResponse.json({ data: campaign });
   }),
 
+  http.delete("*/v1/campaigns/:campaignId", ({ params }) => {
+    for (const section of ensureSections()) {
+      section.campaigns = section.campaigns.filter(
+        (campaign) => campaign.campaignId !== params.campaignId,
+      );
+    }
+    return HttpResponse.json({ data: null });
+  }),
+
   http.patch("*/v1/campaigns/:campaignId", async ({ params, request }) => {
     const campaign = findCampaign(params.campaignId as string);
     if (!campaign) {

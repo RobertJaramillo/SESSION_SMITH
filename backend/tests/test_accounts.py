@@ -13,6 +13,39 @@ class AccountTests(unittest.TestCase):
     def run_scenario(self, fn):
         asyncio.run(fn())
 
+    def test_owner_can_delete_a_campaign_and_it_disappears_for_everyone(self):
+        async def scenario():
+            # Its own source address, so these sign-ups don't use up the shared rate limit.
+            async def call(method, path, body=None, cookie='', expected=200):
+                code, headers, raw = await request_raw(method,path,body=body,headers={'cookie':cookie},client='delete-test')
+                response = json.loads(raw)
+                self.assertEqual(code,expected,response)
+                return response.get('data'), headers.get('set-cookie','').split(';')[0]
+
+            suffix = uuid4().hex
+            emails = [f'{name}{suffix}@example.com' for name in ('owner','player','invitee')]
+            owner, player, invitee = [(await call('POST','/v1/auth/register',{'name':'U','email':email,'password':'strong-password-x'}))[1] for email in emails]
+            campaign,_ = await call('POST','/v1/campaigns',{'name':'Doomed'},owner,201)
+            cid = campaign['campaignId']
+            for email in emails[1:]:
+                await call('POST',f'/v1/campaigns/{cid}/invitations',{'email':email},owner)
+            pending,_ = await call('GET','/v1/invitations',cookie=player)
+            await call('POST',f"/v1/invitations/{pending[0]['id']}/accept",{},player)
+            job,_ = await call('POST',f'/v1/campaigns/{cid}/notes',{'content':'The council raised taxes.','sessionNumber':'1'},owner,202)
+
+            await call('DELETE',f'/v1/campaigns/{cid}',cookie=player,expected=403)
+            await call('DELETE',f'/v1/campaigns/{cid}',cookie=invitee,expected=404)
+            await call('DELETE',f'/v1/campaigns/{cid}',cookie=owner)
+
+            for cookie in (owner, player):
+                sections,_ = await call('GET','/v1/campaigns',cookie=cookie)
+                self.assertNotIn(cid,[c['campaignId'] for section in sections for c in section['campaigns']])
+                await call('GET',f'/v1/campaigns/{cid}',cookie=cookie,expected=404)
+            await call('GET',f"/v1/jobs/{job['jobId']}",cookie=owner,expected=404)
+            self.assertEqual((await call('GET','/v1/invitations',cookie=invitee))[0],[])
+            await call('DELETE',f'/v1/campaigns/{cid}',cookie=owner,expected=404)
+        self.run_scenario(scenario)
+
     def test_accounts_friends_and_campaign_invitation_lifecycle(self):
         async def scenario():
             async def call(method, path, body=None, cookie='', expected=200, extra=None):

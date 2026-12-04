@@ -462,7 +462,7 @@ function CampaignWorkspaceView({
         <CampaignCanonBrowserPage campaignId={campaign.campaignId} />
       )}
       {activePage === "settings" && (
-        <CampaignSettingsPage campaign={campaign} onOwnershipTransferred={onBackToCampaigns} />
+        <CampaignSettingsPage campaign={campaign} onOwnershipTransferred={onBackToCampaigns} onDeleted={onBackToCampaigns} />
       )}
     </AppShell>
   );

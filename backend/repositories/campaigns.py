@@ -126,6 +126,7 @@ class PostgresCampaignRepository:
                     FROM campaign_access p JOIN app_users u ON u.id=p.user_id
                     WHERE p.campaign_id=c.id AND p.role='player'
                 ) roster ON true
+                WHERE c.id NOT IN (SELECT campaign_id FROM deleted_campaigns)
                 ORDER BY c.updated_at DESC,c.name
             """, (user_id,)).fetchall()
         return [{**_api_campaign(row), 'role':row['user_role'], 'players':row['players'],

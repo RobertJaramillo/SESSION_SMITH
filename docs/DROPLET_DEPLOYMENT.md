@@ -146,6 +146,10 @@ basic_auth {
 
 Remove the block when switching to `AUTH_PROVIDER=firebase`.
 
+## Restoring a deleted campaign
+
+Deleting a campaign in the app only hides it. To restore one, remove its row from `deleted_campaigns` (`DELETE FROM deleted_campaigns WHERE campaign_id = '<id>';`). Pending invitations are not restored.
+
 ## Nightly backup
 
 On the current Droplet, root's crontab runs `/root/session-smith-backup.sh` daily at 03:30 server time. It writes compressed dumps to `/root/backups/session-smith/`, keeps 14 days and logs to `/var/log/session-smith-backup.log`. These copies are on the same machine as the database, so also keep a copy off the Droplet.

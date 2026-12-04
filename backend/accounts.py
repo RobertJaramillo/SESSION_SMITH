@@ -52,6 +52,7 @@ class Accounts:
         self.memory.executescript(schema)
         self.memory.executescript(Path(__file__).with_name("migrations").joinpath("008_google_identities.sql").read_text())
         self.memory.executescript(Path(__file__).with_name("migrations").joinpath("010_firebase_identities.sql").read_text())
+        self.memory.executescript(Path(__file__).with_name("migrations").joinpath("011_campaign_soft_delete.sql").read_text().replace(' REFERENCES campaigns(id) ON DELETE CASCADE', ''))
 
     @contextmanager
     def transaction(self):
@@ -75,7 +76,7 @@ class Accounts:
 
     def role(self, campaign_id, user_id):
         with self.transaction() as sql:
-            row = sql('SELECT role FROM campaign_access WHERE campaign_id=%s AND user_id=%s', (campaign_id, user_id)).fetchone()
+            row = sql('SELECT role FROM campaign_access WHERE campaign_id=%s AND user_id=%s AND campaign_id NOT IN (SELECT campaign_id FROM deleted_campaigns)', (campaign_id, user_id)).fetchone()
             return row['role'] if row else None
 
     def owner(self, campaign_id):
@@ -242,6 +243,17 @@ class Invitation(FriendTarget):
     role: Literal['player'] = 'player'
 
 
+@router.delete('/campaigns/{campaign_id}')
+def delete_campaign(campaign_id: str, request: Request):
+    """Soft delete: hide the campaign from everyone but keep its data."""
+    if accounts.role(campaign_id,current(request)['id']) != 'owner':
+        fail('Only the owner can delete this campaign.',403)
+    with accounts.transaction() as sql:
+        sql('INSERT INTO deleted_campaigns(campaign_id,deleted_at) VALUES (%s,%s) ON CONFLICT(campaign_id) DO NOTHING',(campaign_id,time.time()))
+        sql('DELETE FROM campaign_invitations WHERE campaign_id=%s',(campaign_id,))
+    return {'data': None}
+
+
 @router.post('/campaigns/{campaign_id}/invitations')
 def invite(campaign_id: str, payload: Invitation, request: Request):
     from backend.app import _campaign_or_404
@@ -266,7 +278,7 @@ def invite(campaign_id: str, payload: Invitation, request: Request):
 def invitations(request: Request):
     from backend.app import campaigns
     with accounts.transaction() as sql:
-        rows = sql('SELECT i.*,u.name AS sender_name FROM campaign_invitations i JOIN app_users u ON u.id=i.sender_id WHERE i.email=%s AND i.expires_at>%s',(current(request)['email'],time.time())).fetchall()
+        rows = sql('SELECT i.*,u.name AS sender_name FROM campaign_invitations i JOIN app_users u ON u.id=i.sender_id WHERE i.email=%s AND i.expires_at>%s AND i.campaign_id NOT IN (SELECT campaign_id FROM deleted_campaigns)',(current(request)['email'],time.time())).fetchall()
         return {'data': [{**dict(r),'campaignName':(campaigns.get(r['campaign_id']) or {}).get('name','Campaign')} for r in rows]}
 
 
@@ -275,7 +287,7 @@ def accept_invitation(invitation_id: str, request: Request):
     user = current(request)
     with accounts.transaction() as sql:
         # DELETE RETURNING makes acceptance atomic across processes.
-        row = sql('DELETE FROM campaign_invitations WHERE id=%s AND email=%s AND expires_at>%s RETURNING *',(invitation_id,user['email'],time.time())).fetchone()
+        row = sql('DELETE FROM campaign_invitations WHERE id=%s AND email=%s AND expires_at>%s AND campaign_id NOT IN (SELECT campaign_id FROM deleted_campaigns) RETURNING *',(invitation_id,user['email'],time.time())).fetchone()
         if not row:
             fail('Invitation not found or expired.',404)
         sql('INSERT INTO campaign_access(campaign_id,user_id,role) VALUES (%s,%s,%s) ON CONFLICT(campaign_id,user_id) DO NOTHING',(row['campaign_id'],user['id'],row['role']))

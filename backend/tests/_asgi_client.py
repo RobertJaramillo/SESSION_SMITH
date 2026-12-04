@@ -13,7 +13,7 @@ async def request(method: str, path: str, body: dict[str, Any] | None = None, qu
     return code, json.loads(raw)
 
 
-async def request_raw(method: str, path: str, query: str = "", headers: dict[str, str] | None = None, body: dict[str, Any] | None = None) -> tuple[int, dict[str, str], bytes]:
+async def request_raw(method: str, path: str, query: str = "", headers: dict[str, str] | None = None, body: dict[str, Any] | None = None, client: str = "test") -> tuple[int, dict[str, str], bytes]:
     """Like request(), but returns (status, headers, raw_body) without JSON
     parsing — for non-JSON responses (e.g. the world-export markdown/PDF)."""
     scope: dict[str, Any] = {
@@ -26,7 +26,7 @@ async def request_raw(method: str, path: str, query: str = "", headers: dict[str
         "raw_path": path.encode(),
         "query_string": query.encode(),
         "headers": [(b"host", b"test")],
-        "client": ("test", 1),
+        "client": (client, 1),
         "server": ("test", 80),
     }
     scope["headers"].extend((k.lower().encode(),v.encode()) for k,v in (headers or {}).items())

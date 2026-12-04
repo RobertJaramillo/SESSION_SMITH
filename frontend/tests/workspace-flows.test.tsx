@@ -100,6 +100,22 @@ describe("workspace flows (via the /v1 mock API)", () => {
     ).toBeTruthy();
   });
 
+  it("deletes a campaign only after its name is typed", async () => {
+    openAt(`/campaigns/${GLASS_MOON}/settings`);
+
+    const confirm = await screen.findByLabelText(/to confirm/i);
+    const button = screen.getByRole("button", { name: /delete campaign/i });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(confirm, { target: { value: "Glass Moon" } });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(confirm, { target: { value: "Glass Moon Exile" } });
+    fireEvent.click(button);
+
+    expect(await screen.findByText("Your campaigns")).toBeTruthy();
+    expect(screen.queryByText("Glass Moon Exile")).toBeNull();
+  });
+
   it("saves campaign settings", async () => {
     openAt(`/campaigns/${GLASS_MOON}/settings`);
 

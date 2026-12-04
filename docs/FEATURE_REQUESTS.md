@@ -45,6 +45,36 @@ still saved, just not emailed.
 Settings are read on every send. After editing `.env`, recreate the API
 container (`docker compose up -d api`) so it picks up the new values.
 
+### Our setup: Gmail inbox + Resend
+
+Requests go to a dedicated team Gmail account. They are sent through
+[Resend](https://resend.com)'s free plan (100 emails per day). Resend accepts
+SMTP on port 2465, which DigitalOcean does not block. The repository is public,
+so the inbox address lives only in the droplet's `.env`. Ask Jay for it.
+
+1. Create a Resend account and add the domain `session-smith.com`.
+2. Add the DNS records Resend shows to session-smith.com. Wait until Resend
+   marks the domain as verified.
+3. Create a Resend API key with sending access only.
+4. Put these in the droplet's `.env`:
+
+   ```dotenv
+   FEATURE_REQUEST_INBOX=<the team Gmail address>
+   SMTP_HOST=smtp.resend.com
+   SMTP_PORT=2465
+   SMTP_SECURITY=ssl
+   SMTP_USERNAME=resend
+   SMTP_PASSWORD=<the Resend API key>
+   SMTP_FROM=Session Smith <noreply@session-smith.com>
+   ```
+
+5. Restart the API and send a test request (see "Checking delivery after a
+   deploy" below). If the first email lands in Gmail's Spam folder, mark it
+   "Not spam".
+
+The app never signs in to the Gmail account; it only sends to it. The Gmail
+password stays with the team and never goes in `.env`.
+
 ### DigitalOcean Droplets block the usual SMTP ports
 
 DigitalOcean blocks outgoing SMTP on ports 25, 465 and 587 on Droplets by

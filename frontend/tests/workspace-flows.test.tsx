@@ -66,6 +66,22 @@ describe("workspace flows (via the /v1 mock API)", () => {
     ).toBeTruthy();
   });
 
+  it("confirms an edit-and-approve with the edited text, not the original", async () => {
+    openAt("/campaigns/campaign_ashes_of_kestrel_vale/review-queue");
+
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /^edit$/i }))[0],
+    );
+    fireEvent.change(screen.getByLabelText(/edited canon summary/i), {
+      target: { value: "The river tax was doubled." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save & approve/i }));
+
+    expect(
+      await screen.findByText("Added to canon: The river tax was doubled."),
+    ).toBeTruthy();
+  });
+
   it("generates a session prep outline from a goal", async () => {
     openAt(`/campaigns/${GLASS_MOON}/session-prep`);
 

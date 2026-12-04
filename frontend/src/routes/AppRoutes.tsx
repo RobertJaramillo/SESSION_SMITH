@@ -275,7 +275,9 @@ function CampaignWorkspaceView({
       if (action === "reject") {
         setReviewFeedback(`Rejected: ${title}${detail ? ` — ${detail}` : ""}.`);
       } else {
-        setReviewFeedback(`Added to canon: ${title}.`);
+        // An edit replaces the proposal's wording, so confirm what was saved.
+        const added = action === "edit_approve" && detail ? detail : title;
+        setReviewFeedback(`Added to canon: ${added.replace(/\.+$/, "")}.`);
       }
     } catch {
       setReviewFeedback(
